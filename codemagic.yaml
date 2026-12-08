@@ -1,0 +1,81 @@
+# ==========================================================
+#  Codemagic build file - OM School App (Android APK)
+#  Workflow 1: "Test APK"    -> bina keystore, turant testing ke liye
+#  Workflow 2: "Release APK" -> aapke keystore se signed (schools ko yahi dena)
+# ==========================================================
+
+definitions:
+  env: &env
+    flutter: 3.27.4
+    java: 17
+    vars:
+      PACKAGE_ORG: com.omenterprises   # package id = com.omenterprises.school_erp_app
+
+  scripts:
+    - &generate_android
+      name: Android project banayein
+      script: |
+        flutter create --org "$PACKAGE_ORG" --project-name school_erp_app --platforms android .
+        rm -rf test
+    - &patch_android
+      name: Manifest settings (internet, app naam)
+      script: python3 tool/patch_android.py
+    - &pub_get
+      name: Packages install
+      script: flutter pub get
+    - &icons_splash
+      name: Icon aur splash screen
+      script: |
+        dart run flutter_launcher_icons
+        dart run flutter_native_splash:create
+    - &build_apk
+      name: APK build
+      script: |
+        flutter build apk --release \
+          --build-number=${BUILD_NUMBER:-1} \
+          --build-name=1.0.${BUILD_NUMBER:-1}
+
+workflows:
+  test-apk:
+    name: Test APK
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment: *env
+    scripts:
+      - *generate_android
+      - *patch_android
+      - *pub_get
+      - *icons_splash
+      - *build_apk
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+
+  release-apk:
+    name: Release APK (signed)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      <<: *env
+      android_signing:
+        - om_keystore          # Codemagic > Team settings > Code signing > Android keystores mein isi naam se upload karein
+    scripts:
+      - *generate_android
+      - *patch_android
+      - *pub_get
+      - *icons_splash
+      - *build_apk
+      - name: Apne keystore se sign karein
+        script: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BT=$(ls "$SDK/build-tools" | sort -V | tail -1)
+          mkdir -p release
+          "$SDK/build-tools/$BT/apksigner" sign \
+            --ks "$CM_KEYSTORE_PATH" \
+            --ks-pass pass:"$CM_KEYSTORE_PASSWORD" \
+            --ks-key-alias "$CM_KEY_ALIAS" \
+            --key-pass pass:"$CM_KEY_PASSWORD" \
+            --out release/school_erp_app.apk \
+            build/app/outputs/flutter-apk/app-release.apk
+          "$SDK/build-tools/$BT/apksigner" verify --print-certs release/school_erp_app.apk
+    artifacts:
+      - release/school_erp_app.apk

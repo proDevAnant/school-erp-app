@@ -1,0 +1,39 @@
+name: school_erp_app
+description: OM Enterprises - School ERP app (Student, Teacher, Admin)
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.4
+
+flutter:
+  uses-material-design: true
+
+# ---------- App icon (assets/icon.png badal kar school ka logo lagayein) ----------
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "#1F3B30"
+  adaptive_icon_foreground: "assets/icon_foreground.png"
+  min_sdk_android: 21
+
+# ---------- App khulte waqt ki splash screen ----------
+flutter_native_splash:
+  color: "#1F3B30"
+  image: assets/splash.png
+  android_12:
+    color: "#1F3B30"
+    image: assets/splash.png
+  ios: false
+  web: false
