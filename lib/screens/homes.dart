@@ -158,6 +158,7 @@ final List<MenuItem> teacherMenu = [
 final List<MenuItem> adminMenu = [
   MenuItem('Fees Jama', Icons.payments_rounded, const Color(0xFF2563EB), () => const FeeCollectScreen()),
   MenuItem('Fees Report', Icons.receipt_long_rounded, const Color(0xFF0D9488), () => const FeeRecentScreen()),
+  MenuItem('Baaki Fees', Icons.pending_actions_rounded, const Color(0xFFDC2626), () => const FeeDefaultersScreen()),
   MenuItem('Attendance', Icons.how_to_reg_rounded, const Color(0xFF16A34A), () => const MarkAttendanceScreen()),
   MenuItem('Result Publish', Icons.emoji_events_rounded, const Color(0xFFD97706), () => const ResultsPublishScreen()),
   MenuItem('Exam & Marks', Icons.edit_note_rounded, const Color(0xFFEA580C), () => const ExamsScreen()),

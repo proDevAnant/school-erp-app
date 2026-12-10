@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 
@@ -158,3 +159,61 @@ String initials(String name) {
 }
 
 String className(Map<String, dynamic> m) => '${asStr(m['class_name'])} ${asStr(m['section'])}'.trim();
+
+/* ---------- WhatsApp / Call ---------- */
+String _indianNumber(String phone) {
+  var d = phone.replaceAll(RegExp(r'\D'), '');
+  if (d.length == 11 && d.startsWith('0')) d = d.substring(1);
+  if (d.length == 10) d = '91$d';
+  return d;
+}
+
+Future<void> openWhatsApp(BuildContext context, String phone, String text) async {
+  final uri = Uri.parse('https://wa.me/${_indianNumber(phone)}?text=${Uri.encodeComponent(text)}');
+  try {
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) toast(context, 'WhatsApp nahi khul paya.', error: true);
+  } catch (_) {
+    if (context.mounted) toast(context, 'WhatsApp nahi khul paya.', error: true);
+  }
+}
+
+Future<void> callPhone(BuildContext context, String phone) async {
+  final d = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+  if (d.isEmpty) {
+    toast(context, 'Mobile number nahi hai.', error: true);
+    return;
+  }
+  try {
+    await launchUrl(Uri(scheme: 'tel', path: d));
+  } catch (_) {
+    if (context.mounted) toast(context, 'Call nahi ho paya.', error: true);
+  }
+}
+
+/// Receipt ka WhatsApp / copy wala text
+String receiptText(Map<String, dynamic> r) {
+  final school = asMap(r['school']);
+  final lines = <String>[
+    asStr(school['name'], asStr(Api.school?['name'])),
+    'Fee Receipt: ${asStr(r['receipt_no'])}',
+    'Date: ${fmtDate(r['date'])}',
+    'Student: ${asStr(r['student_name'])} (${asStr(r['class_name'])})',
+  ];
+  final items = asList(r['items']);
+  if (items.isEmpty) {
+    lines.add('• ${asStr(r['fee_name'], 'Fee')}: ${money(r['amount'])}');
+  } else {
+    for (final x in items) {
+      final it = asMap(x);
+      final period = asStr(it['period']);
+      lines.add('• ${asStr(it['name'])}${period.isNotEmpty ? ' — $period' : ''}: ${money(it['amount'])}');
+    }
+  }
+  if (asNum(r['discount']) > 0) lines.add('Discount: -${money(r['discount'])}');
+  if (asNum(r['fine']) > 0) lines.add('Fine: +${money(r['fine'])}');
+  lines.add('Jama: ${money(r['paid_amount'])} (${asStr(r['mode'])})');
+  if (asNum(r['balance_due']) > 0) lines.add('Abhi tak baaki: ${money(r['balance_due'])}');
+  lines.add('Dhanyavaad!');
+  return lines.join('\n');
+}

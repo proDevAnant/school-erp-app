@@ -438,21 +438,12 @@ class ReceiptCard extends StatelessWidget {
   const ReceiptCard({super.key, required this.r});
   final Map<String, dynamic> r;
 
-  String _asText() {
-    final s = asMap(r['school']);
+  List<Map<String, dynamic>> _items() {
+    final list = asList(r['items']).map(asMap).toList();
+    if (list.isNotEmpty) return list;
     return [
-      asStr(s['name']),
-      'FEE RECEIPT',
-      'Receipt No: ${asStr(r['receipt_no'])}',
-      'Date: ${fmtDate(r['date'])}',
-      'Student: ${asStr(r['student_name'])} (${asStr(r['class_name'])})',
-      'Admission No: ${asStr(r['admission_no'])}',
-      'Fee: ${asStr(r['fee_name'])}',
-      'Amount: ${money(r['amount'])}',
-      if (asNum(r['discount']) > 0) 'Discount: -${money(r['discount'])}',
-      if (asNum(r['fine']) > 0) 'Fine: +${money(r['fine'])}',
-      'Paid: ${money(r['paid_amount'])} (${asStr(r['mode'])})',
-    ].join('\n');
+      {'name': asStr(r['fee_name'], 'Fee'), 'period': '', 'amount': r['amount']}
+    ];
   }
 
   @override
@@ -489,17 +480,41 @@ class ReceiptCard extends StatelessWidget {
               KeyValue('Admission No', asStr(r['admission_no'])),
               if (asStr(r['roll_no']).isNotEmpty) KeyValue('Roll No', asStr(r['roll_no'])),
               const Divider(),
-              KeyValue('Fee', asStr(r['fee_name'])),
-              KeyValue('Amount', money(r['amount'])),
+              for (final it in _items())
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(asStr(it['name']), style: const TextStyle(fontWeight: FontWeight.w600)),
+                        if (asStr(it['period']).isNotEmpty)
+                          Text(asStr(it['period']), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                      ]),
+                    ),
+                    Text(money(it['amount']), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              if (_items().length > 1) KeyValue('Total', money(r['amount'])),
               if (asNum(r['discount']) > 0) KeyValue('Discount', '- ${money(r['discount'])}'),
               if (asNum(r['fine']) > 0) KeyValue('Fine', '+ ${money(r['fine'])}'),
-              KeyValue('Payment mode', asStr(r['mode'])),
+              KeyValue('Payment mode', asStr(r['txn_ref']).isEmpty ? asStr(r['mode']) : '${asStr(r['mode'])} • ${asStr(r['txn_ref'])}'),
+              if (asStr(r['remarks']).isNotEmpty) KeyValue('Remark', asStr(r['remarks'])),
               if (asStr(r['collected_by']).isNotEmpty) KeyValue('Jama kiya', asStr(r['collected_by'])),
               const Divider(),
               Row(children: [
                 const Expanded(child: Text('Kul jama', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
                 Text(money(r['paid_amount']), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
               ]),
+              if (asStr(r['in_words']).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(asStr(r['in_words']), style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey.shade700, fontSize: 12.5)),
+                ),
+              if (asNum(r['balance_due']) > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: KeyValue('Abhi tak baaki', money(r['balance_due']), bold: true),
+                ),
               const SizedBox(height: 8),
               Align(alignment: Alignment.centerRight, child: StatusChip(asStr(r['status'], 'Paid'))),
             ]),
@@ -507,9 +522,19 @@ class ReceiptCard extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 14),
+      if (Api.role != 'student')
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
+            onPressed: () => openWhatsApp(context, asStr(r['phone']), receiptText(r)),
+            icon: const Icon(Icons.chat),
+            label: const Text('WhatsApp par bhejein'),
+          ),
+        ),
       OutlinedButton.icon(
         onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: _asText()));
+          await Clipboard.setData(ClipboardData(text: receiptText(r)));
           if (context.mounted) toast(context, 'Receipt copy ho gayi. WhatsApp par paste kar sakte hain.');
         },
         icon: const Icon(Icons.copy),

@@ -396,21 +396,42 @@ class StudentFeesScreen extends StatelessWidget {
         load: () => Api.get('student_fees'),
         builder: (context, data, reload) {
           final d = asMap(data);
-          final structure = asList(d['structure']).map(asMap).toList();
+          final items = asList(d['items']).map(asMap).toList();
           final payments = asList(d['payments']).map(asMap).toList();
+          final monthly = <String, List<Map<String, dynamic>>>{};
+          final oneTime = <Map<String, dynamic>>[];
+          for (final it in items) {
+            if (asStr(it['frequency']) == 'monthly') {
+              monthly.putIfAbsent(asStr(it['fee_name']), () => []).add(it);
+            } else {
+              oneTime.add(it);
+            }
+          }
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
               StatRow(children: [
-                StatTile(label: 'Kul fees', value: money(d['total_fee']), icon: Icons.account_balance, color: const Color(0xFF475569)),
+                StatTile(label: 'Session ${asStr(d['session'])}', value: money(d['total_fee']), icon: Icons.account_balance, color: const Color(0xFF475569)),
                 StatTile(label: 'Jama', value: money(d['total_paid']), icon: Icons.check_circle, color: statusColor('Paid')),
-                StatTile(label: 'Baaki', value: money(d['total_due']), icon: Icons.pending_actions,
+                StatTile(label: 'Ab tak baaki', value: money(d['total_due']), icon: Icons.pending_actions,
                     color: asNum(d['total_due']) > 0 ? statusColor('Absent') : statusColor('Paid')),
               ]),
-              if (structure.isNotEmpty) ...[
-                const SectionTitle('Fee structure'),
-                for (final f in structure)
+              for (final e in monthly.entries) ...[
+                SectionTitle('${e.key} (${money(e.value.first['amount'])}/mahina)'),
+                GridView.count(
+                  crossAxisCount: 4,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 1.3,
+                  children: [for (final it in e.value) _monthTile(it)],
+                ),
+              ],
+              if (oneTime.isNotEmpty) ...[
+                const SectionTitle('Anya fees'),
+                for (final f in oneTime)
                   AppCard(
                     child: Row(children: [
                       Expanded(
@@ -432,7 +453,7 @@ class StudentFeesScreen extends StatelessWidget {
                     ]),
                   ),
               ],
-              SectionTitle('Jama ki gayi fees (${payments.length})'),
+              SectionTitle('Receipts (${payments.length})'),
               if (payments.isEmpty) const EmptyView(text: 'Abhi tak koi fees jama nahi hui.', icon: Icons.receipt_long_outlined),
               for (final p in payments)
                 AppCard(
@@ -443,7 +464,8 @@ class StudentFeesScreen extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(asStr(p['fee_name'], 'Fee'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${fmtDate(p['payment_date'])} • ${asStr(p['payment_mode'])}', style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5)),
+                        Text('${fmtDate(p['payment_date'])} • ${asStr(p['payment_mode'])} • ${asStr(p['receipt_no'])}',
+                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5)),
                       ]),
                     ),
                     Text(money(p['paid_amount']), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
@@ -454,6 +476,29 @@ class StudentFeesScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  Widget _monthTile(Map<String, dynamic> it) {
+    final paid = asNum(it['due']) <= 0;
+    final over = asBool(it['overdue']);
+    final dueNow = asBool(it['is_due_now']);
+    final Color border = paid
+        ? const Color(0xFFBBF7D0)
+        : (over ? const Color(0xFFFCA5A5) : (dueNow ? const Color(0xFFFCD34D) : const Color(0xFFE2E8F0)));
+    final Color bg = paid ? const Color(0xFFF0FDF4) : (over ? const Color(0xFFFEF2F2) : Colors.white);
+    final m = parseDate('${asStr(it['month'])}-01');
+    final label = m == null ? asStr(it['month_label']) : '${monthNames[m.month - 1]} ${m.year % 100}';
+    return Container(
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: border, width: 1.5)),
+      alignment: Alignment.center,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+        FittedBox(
+          child: Text(paid ? '✓ Jama' : inr(asNum(it['due'])),
+              style: TextStyle(fontSize: 11.5, color: paid ? const Color(0xFF16A34A) : (over ? const Color(0xFFB91C1C) : Colors.grey.shade700))),
+        ),
+      ]),
     );
   }
 }

@@ -41,5 +41,21 @@ else:
 if "usesCleartextTraffic" not in xml:
     xml = xml.replace("<application", '<application\n        android:usesCleartextTraffic="true"', 1)
 
+# WhatsApp / call / browser kholne ke liye (Android 11+ package visibility)
+queries = """        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+"""
+if 'android:scheme="https"' not in xml:
+    if "</queries>" in xml:
+        xml = xml.replace("</queries>", queries + "    </queries>", 1)
+    else:
+        xml = xml.replace("</manifest>", "    <queries>\n" + queries + "    </queries>\n</manifest>", 1)
+
 manifest.write_text(xml, encoding="utf-8")
 print(f"Manifest patched. App name: {app_name}")
