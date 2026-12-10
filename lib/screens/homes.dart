@@ -9,6 +9,7 @@ import 'admin_screens.dart';
 import 'common_screens.dart';
 import 'staff_screens.dart';
 import 'student_screens.dart';
+import 'student_search_screens.dart';
 
 /// Login ke baad role ke hisaab se dashboard
 class HomeScreen extends StatefulWidget {
@@ -147,6 +148,7 @@ final List<MenuItem> studentMenu = [
 ];
 
 final List<MenuItem> teacherMenu = [
+  MenuItem('Student Search', Icons.person_search_rounded, const Color(0xFF4F46E5), () => const StudentSearchScreen()),
   MenuItem('Attendance', Icons.how_to_reg_rounded, const Color(0xFF16A34A), () => const MarkAttendanceScreen()),
   MenuItem('Homework', Icons.menu_book_rounded, const Color(0xFF7C3AED), () => const HomeworkManageScreen()),
   MenuItem('Exam & Marks', Icons.edit_note_rounded, const Color(0xFFD97706), () => const ExamsScreen()),
@@ -159,6 +161,7 @@ final List<MenuItem> adminMenu = [
   MenuItem('Fees Jama', Icons.payments_rounded, const Color(0xFF2563EB), () => const FeeCollectScreen()),
   MenuItem('Fees Report', Icons.receipt_long_rounded, const Color(0xFF0D9488), () => const FeeRecentScreen()),
   MenuItem('Baaki Fees', Icons.pending_actions_rounded, const Color(0xFFDC2626), () => const FeeDefaultersScreen()),
+  MenuItem('Student Search', Icons.person_search_rounded, const Color(0xFF4F46E5), () => const StudentSearchScreen()),
   MenuItem('Attendance', Icons.how_to_reg_rounded, const Color(0xFF16A34A), () => const MarkAttendanceScreen()),
   MenuItem('Result Publish', Icons.emoji_events_rounded, const Color(0xFFD97706), () => const ResultsPublishScreen()),
   MenuItem('Exam & Marks', Icons.edit_note_rounded, const Color(0xFFEA580C), () => const ExamsScreen()),
